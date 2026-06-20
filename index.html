@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ajuste lineal | EulerGames</title>
+  <style>
+    :root {
+      --bg: #eef4f1;
+      --bg-2: #dde8e3;
+      --ink: #1e2b2f;
+      --muted: #617277;
+      --card: rgba(255,255,255,0.86);
+      --card-strong: rgba(255,255,255,0.96);
+      --line: rgba(28,43,47,0.16);
+      --accent: #2f6f8f;
+      --accent-2: #0f8f78;
+      --warn: #b64b4b;
+      --ok: #2f8a5b;
+      --shadow: 0 18px 40px rgba(24, 45, 50, 0.12);
+      --radius: 20px;
+      --plot-bg: #f8fbf9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(74,128,150,0.14), transparent 35%),
+        linear-gradient(135deg, var(--bg), var(--bg-2));
+      transition: background 500ms ease, box-shadow 500ms ease;
+    }
+
+    body.success {
+      background:
+        radial-gradient(circle at 50% 20%, rgba(47,138,91,0.22), transparent 42%),
+        linear-gradient(135deg, #eef7f0, #dbece0);
+    }
+
+    body.fail {
+      background:
+        radial-gradient(circle at 50% 20%, rgba(182,75,75,0.22), transparent 42%),
+        linear-gradient(135deg, #f7eeee, #eadcdc);
+    }
+
+    header {
+      padding: 22px 28px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.6rem, 2vw, 2.3rem);
+      letter-spacing: -0.04em;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(30,43,47,0.16);
+      background: rgba(255,255,255,0.86);
+      color: var(--ink);
+      border-radius: 14px;
+      padding: 10px 13px;
+      font-weight: 750;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(24,45,50,0.08);
+      transition: transform 120ms ease, background 160ms ease, border-color 160ms ease, opacity 160ms ease;
+      user-select: none;
+    }
+
+    button:hover { transform: translateY(-1px); background: #fff; }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .primary {
+      background: linear-gradient(135deg, #2f6f8f, #22566f);
+      color: #fff;
+      border-color: rgba(255,255,255,0.18);
+    }
+
+    .primary:hover { background: linear-gradient(135deg, #357d9f, #28627e); }
+
+    .danger-soft {
+      color: #7e2e2e;
+      border-color: rgba(182,75,75,0.22);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 270px minmax(620px, 1fr) 315px;
+      gap: 18px;
+      padding: 8px 22px 24px;
+      align-items: start;
+    }
+
+    .panel, .graph-card {
+      background: var(--card);
+      border: 1px solid rgba(30,43,47,0.12);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .panel {
+      padding: 16px;
+    }
+
+    .panel h2, .panel h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .panel .hint {
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.35;
+      margin: 8px 0 14px;
+    }
+
+    .control-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn.active {
+      background: rgba(47,111,143,0.15);
+      border-color: rgba(47,111,143,0.45);
+      color: #1f556e;
+      box-shadow: inset 0 0 0 1px rgba(47,111,143,0.14);
+    }
+
+    .value-card {
+      border: 1px solid rgba(30,43,47,0.12);
+      border-radius: 16px;
+      padding: 12px;
+      background: rgba(255,255,255,0.62);
+      margin-bottom: 12px;
+    }
+
+    .value-card .label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .value-card .value {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.55rem;
+      font-weight: 850;
+      margin: 5px 0 10px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-grid button {
+      padding: 9px 8px;
+      font-size: 0.9rem;
+    }
+
+
+
+    .equation-stack {
+      display: grid;
+      gap: 10px;
+      margin: 12px 0 12px;
+    }
+
+    .equation-card {
+      border: 1px solid rgba(47,111,143,0.18);
+      background:
+        linear-gradient(135deg, rgba(47,111,143,0.10), rgba(255,255,255,0.72));
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.42);
+    }
+
+    .equation-card.locked {
+      border-color: rgba(30,43,47,0.13);
+      background: rgba(255,255,255,0.62);
+    }
+
+    .equation-card.optimal {
+      border-color: rgba(47,138,91,0.25);
+      background:
+        linear-gradient(135deg, rgba(47,138,91,0.10), rgba(255,255,255,0.70));
+    }
+
+    .equation-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 850;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .equation-title em {
+      font-style: normal;
+      color: rgba(30,43,47,0.46);
+      white-space: nowrap;
+    }
+
+    .equation-text {
+      margin-top: 7px;
+      font-size: 1.16rem;
+      font-weight: 850;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .keyboard {
+      display: grid;
+      gap: 7px;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    kbd {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      min-width: 24px;
+      padding: 2px 7px;
+      border-radius: 7px;
+      border: 1px solid rgba(30,43,47,0.2);
+      background: #fff;
+      color: var(--ink);
+      font-weight: 800;
+      box-shadow: 0 2px 0 rgba(30,43,47,0.08);
+    }
+
+    .graph-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .graph-card {
+      padding: 14px;
+      position: relative;
+      transition: border-color 350ms ease, box-shadow 350ms ease, background 350ms ease;
+    }
+
+    body.success .graph-card {
+      border-color: rgba(47,138,91,0.45);
+      box-shadow: 0 18px 42px rgba(47,138,91,0.16);
+    }
+
+    body.fail .graph-card {
+      border-color: rgba(182,75,75,0.45);
+      box-shadow: 0 18px 42px rgba(182,75,75,0.16);
+    }
+
+    .graph-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 750;
+    }
+
+    .graph-title strong {
+      color: var(--ink);
+      font-size: 1rem;
+    }
+
+    canvas {
+      width: 100%;
+      display: block;
+      background: var(--plot-bg);
+      border-radius: 14px;
+      border: 1px solid rgba(30,43,47,0.1);
+    }
+
+    #scatterCanvas {
+      aspect-ratio: 1 / 1;
+      max-height: 670px;
+    }
+
+    #residualCanvas {
+      aspect-ratio: 2.8 / 1;
+      max-height: 260px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      border: 1px solid rgba(30,43,47,0.1);
+      background: rgba(255,255,255,0.66);
+      border-radius: 14px;
+      padding: 10px;
+      min-height: 70px;
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 5px;
+      font-size: 1.25rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .round-data {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .data-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(30,43,47,0.08);
+      padding-bottom: 7px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .data-line strong {
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .evaluation-box {
+      display: none;
+      border-radius: 16px;
+      padding: 13px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(30,43,47,0.12);
+      background: rgba(255,255,255,0.72);
+    }
+
+    .evaluation-box.visible { display: block; }
+
+    .evaluation-box.success-state {
+      border-color: rgba(47,138,91,0.4);
+      background: rgba(47,138,91,0.11);
+    }
+
+    .evaluation-box.fail-state {
+      border-color: rgba(182,75,75,0.42);
+      background: rgba(182,75,75,0.11);
+    }
+
+    .evaluation-box h3 {
+      margin-bottom: 6px;
+      font-size: 1.05rem;
+    }
+
+    .evaluation-box p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.35;
+      font-size: 0.9rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 7px 6px;
+      border-bottom: 1px solid rgba(30,43,47,0.08);
+      text-align: right;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:last-child td { border-bottom: none; }
+
+    .anova-wrap {
+      display: none;
+      margin-top: 12px;
+    }
+
+    .anova-wrap.visible { display: block; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: -1px;
+    }
+
+    .line-swatch {
+      display: inline-block;
+      width: 18px;
+      height: 3px;
+      border-radius: 99px;
+      margin-right: 5px;
+      vertical-align: 2px;
+    }
+
+    .footer-note {
+      padding: 0 26px 22px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      text-align: center;
+    }
+
+    @media (max-width: 1220px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .graph-stack { order: 1; }
+      .panel.controls { order: 2; }
+      .panel.stats-panel { order: 3; }
+      header { align-items: flex-start; flex-direction: column; }
+      .top-actions { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Ajuste lineal</h1>
+      <p>EulerGames · Ajusta pendiente e intersección para minimizar los cuadrados de los residuales.</p>
+    </div>
+    <div class="top-actions">
+      <button id="soundBtn" type="button">Activar sonido</button>
+      <button id="resetLineBtn" type="button">Reiniciar recta</button>
+      <button id="newRoundTopBtn" type="button">Nueva ronda</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel controls">
+      <h2>Controles</h2>
+      <p class="hint">Selecciona qué parámetro quieres modificar. Las flechas también funcionan sobre el parámetro activo.</p>
+
+      <div class="control-tabs">
+        <button id="selectSlopeBtn" class="tab-btn active" type="button">Pendiente</button>
+        <button id="selectInterceptBtn" class="tab-btn" type="button">Intersección</button>
+      </div>
+
+      <div class="value-card">
+        <div class="label"><span>Pendiente</span><span>m</span></div>
+        <div id="slopeValue" class="value">0.00</div>
+        <div class="btn-grid">
+          <button type="button" data-adjust="slope" data-delta="-0.1">−0.1</button>
+          <button type="button" data-adjust="slope" data-delta="0.1">+0.1</button>
+          <button type="button" data-adjust="slope" data-delta="-0.01">−0.01</button>
+          <button type="button" data-adjust="slope" data-delta="0.01">+0.01</button>
+        </div>
+      </div>
+
+      <div class="value-card">
+        <div class="label"><span>Intersección</span><span>b</span></div>
+        <div id="interceptValue" class="value">50.0</div>
+        <div class="btn-grid">
+          <button type="button" data-adjust="intercept" data-delta="-1">−1</button>
+          <button type="button" data-adjust="intercept" data-delta="1">+1</button>
+          <button type="button" data-adjust="intercept" data-delta="-0.1">−0.1</button>
+          <button type="button" data-adjust="intercept" data-delta="0.1">+0.1</button>
+        </div>
+      </div>
+
+
+      <div class="equation-stack">
+        <div class="equation-card">
+          <div class="equation-title"><span>Recta propuesta actual</span><em>interactiva</em></div>
+          <div id="currentEquation" class="equation-text">ŷ = 50.0 + 0.00x</div>
+        </div>
+        <div id="evaluatedEquationCard" class="equation-card locked" style="display:none;">
+          <div class="equation-title"><span>Recta evaluada</span><em>fija</em></div>
+          <div id="evaluatedEquation" class="equation-text">—</div>
+        </div>
+        <div id="optimalEquationCard" class="equation-card optimal" style="display:none;">
+          <div class="equation-title"><span>Recta óptima</span><em>mínimos cuadrados</em></div>
+          <div id="optimalEquation" class="equation-text">—</div>
+        </div>
+      </div>
+
+      <button id="evaluateBtn" class="primary" type="button" style="width:100%; margin-top:4px;">Evaluar ajuste</button>
+      <button id="continueBtn" type="button" style="display:none; width:100%; margin-top:10px;">Continuar</button>
+
+      <div class="keyboard">
+        <div><kbd>Tab</kbd> cambia el parámetro activo.</div>
+        <div><kbd>←</kbd> <kbd>→</kbd> ajuste grueso.</div>
+        <div><kbd>↓</kbd> <kbd>↑</kbd> ajuste fino.</div>
+      </div>
+    </section>
+
+    <section class="graph-stack">
+      <div class="graph-card">
+        <div class="graph-title">
+          <strong>Dispersión y cuadrados de error</strong>
+          <span id="statusText">Ajuste libre</span>
+        </div>
+        <canvas id="scatterCanvas"></canvas>
+        <div class="legend" style="margin-top:10px;">
+          <span><span class="dot" style="background:#1e2b2f;"></span>Datos</span>
+          <span><span class="line-swatch" style="background:#2f6f8f;"></span>Recta propuesta</span>
+          <span><span class="line-swatch" style="background:#d1842d;"></span>Residuos/cuadrados</span>
+          <span id="optimalLegend" style="display:none;"><span class="line-swatch" style="background:#2f8a5b;"></span>Recta óptima</span>
+        </div>
+      </div>
+
+      <div class="graph-card">
+        <div class="graph-title">
+          <strong>Gráfico de residuales</strong>
+          <span>Se actualiza con tu recta actual</span>
+        </div>
+        <canvas id="residualCanvas"></canvas>
+      </div>
+    </section>
+
+    <section class="panel stats-panel">
+      <h2>Datos de la ronda</h2>
+      <div class="round-data">
+        <div class="data-line"><span>Puntos</span><strong id="nValue">—</strong></div>
+        <div class="data-line"><span>Rango de datos</span><strong>0 a 100</strong></div>
+        <div class="data-line"><span>Escala visible</span><strong>−5 a 100</strong></div>
+        <div class="data-line"><span>Tolerancia</span><strong>±0.02 en R²</strong></div>
+      </div>
+
+      <h2>Estadísticas actuales</h2>
+      <div class="stat-grid">
+        <div class="stat"><span>SSE</span><strong id="sseValue">—</strong></div>
+        <div class="stat"><span>RMSE</span><strong id="rmseValue">—</strong></div>
+        <div class="stat"><span>R²</span><strong id="r2Value">—</strong></div>
+        <div class="stat"><span>Media residual</span><strong id="meanResidualValue">—</strong></div>
+      </div>
+
+      <div id="evaluationBox" class="evaluation-box">
+        <h3 id="evaluationTitle">Resultado</h3>
+        <p id="evaluationMessage">—</p>
+      </div>
+
+      <div id="evalStats" class="round-data" style="display:none;">
+        <div class="data-line"><span>R² al evaluar</span><strong id="evalR2">—</strong></div>
+        <div class="data-line"><span>R² óptimo</span><strong id="optR2">—</strong></div>
+        <div class="data-line"><span>Diferencia</span><strong id="diffR2">—</strong></div>
+        <div class="data-line"><span>SSE al evaluar</span><strong id="evalSSE">—</strong></div>
+        <div class="data-line"><span>SSE óptimo</span><strong id="optSSE">—</strong></div>
+        <div class="data-line"><span>Pendiente óptima</span><strong id="optSlope">—</strong></div>
+        <div class="data-line"><span>Intersección óptima</span><strong id="optIntercept">—</strong></div>
+      </div>
+
+      <div id="anovaWrap" class="anova-wrap">
+        <h2>ANOVA del modelo óptimo</h2>
+        <table aria-label="ANOVA del modelo óptimo">
+          <thead>
+            <tr>
+              <th>Fuente</th>
+              <th>SC</th>
+              <th>gl</th>
+              <th>CM</th>
+              <th>F</th>
+            </tr>
+          </thead>
+          <tbody id="anovaBody"></tbody>
+        </table>
+        <p class="hint">Esta tabla queda fija al evaluar y corresponde a la recta óptima de mínimos cuadrados.</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer-note">La recta generadora permanece oculta. La evaluación compara tu R² con el R² máximo posible para la nube de puntos.</div>
+
+  <script>
+    const DOMAIN = { min: -5, max: 100 };
+    const DATA_DOMAIN = { min: 0, max: 100 };
+    const TOLERANCE = 0.02;
+
+    const state = {
+      points: [],
+      generator: null,
+      optimal: null,
+      proposal: { slope: 0, intercept: 50 },
+      activeParam: 'slope',
+      evaluated: false,
+      evaluation: null,
+      soundEnabled: false,
+      audioCtx: null,
+      scatterMetrics: null,
+      residualMetrics: null
+    };
+
+    const els = {
+      body: document.body,
+      scatterCanvas: document.getElementById('scatterCanvas'),
+      residualCanvas: document.getElementById('residualCanvas'),
+      slopeValue: document.getElementById('slopeValue'),
+      interceptValue: document.getElementById('interceptValue'),
+      currentEquation: document.getElementById('currentEquation'),
+      evaluatedEquationCard: document.getElementById('evaluatedEquationCard'),
+      evaluatedEquation: document.getElementById('evaluatedEquation'),
+      optimalEquationCard: document.getElementById('optimalEquationCard'),
+      optimalEquation: document.getElementById('optimalEquation'),
+      sseValue: document.getElementById('sseValue'),
+      rmseValue: document.getElementById('rmseValue'),
+      r2Value: document.getElementById('r2Value'),
+      meanResidualValue: document.getElementById('meanResidualValue'),
+      nValue: document.getElementById('nValue'),
+      evaluateBtn: document.getElementById('evaluateBtn'),
+      continueBtn: document.getElementById('continueBtn'),
+      newRoundTopBtn: document.getElementById('newRoundTopBtn'),
+      resetLineBtn: document.getElementById('resetLineBtn'),
+      soundBtn: document.getElementById('soundBtn'),
+      selectSlopeBtn: document.getElementById('selectSlopeBtn'),
+      selectInterceptBtn: document.getElementById('selectInterceptBtn'),
+      statusText: document.getElementById('statusText'),
+      optimalLegend: document.getElementById('optimalLegend'),
+      evaluationBox: document.getElementById('evaluationBox'),
+      evaluationTitle: document.getElementById('evaluationTitle'),
+      evaluationMessage: document.getElementById('evaluationMessage'),
+      evalStats: document.getElementById('evalStats'),
+      evalR2: document.getElementById('evalR2'),
+      optR2: document.getElementById('optR2'),
+      diffR2: document.getElementById('diffR2'),
+      evalSSE: document.getElementById('evalSSE'),
+      optSSE: document.getElementById('optSSE'),
+      optSlope: document.getElementById('optSlope'),
+      optIntercept: document.getElementById('optIntercept'),
+      anovaWrap: document.getElementById('anovaWrap'),
+      anovaBody: document.getElementById('anovaBody')
+    };
+
+    function rand(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function randInt(min, max) {
+      return Math.floor(rand(min, max + 1));
+    }
+
+    function normalRandom() {
+      let u = 0;
+      let v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function roundTo(value, decimals) {
+      const factor = Math.pow(10, decimals);
+      return Math.round(value * factor) / factor;
+    }
+
+    function format(value, decimals = 2) {
+      if (!Number.isFinite(value)) return '—';
+      return value.toLocaleString('es-MX', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatCompact(value) {
+      if (!Number.isFinite(value)) return '—';
+      if (Math.abs(value) >= 1000) return format(value, 0);
+      if (Math.abs(value) >= 100) return format(value, 1);
+      return format(value, 2);
+    }
+
+    function formatEquation(line, slopeDecimals = 2, interceptDecimals = 1) {
+      if (!line || !Number.isFinite(line.slope) || !Number.isFinite(line.intercept)) return '—';
+      const intercept = format(line.intercept, interceptDecimals);
+      const sign = line.slope >= 0 ? ' + ' : ' − ';
+      const slope = format(Math.abs(line.slope), slopeDecimals);
+      return `ŷ = ${intercept}${sign}${slope}x`;
+    }
+
+    function yOnLine(line, x) {
+      return line.intercept + line.slope * x;
+    }
+
+    function computeStats(line, points) {
+      const n = points.length;
+      const meanY = points.reduce((sum, p) => sum + p.y, 0) / n;
+      let sse = 0;
+      let sumResiduals = 0;
+      let maxAbsResidual = 0;
+      const residuals = points.map(p => {
+        const yhat = yOnLine(line, p.x);
+        const residual = p.y - yhat;
+        sse += residual * residual;
+        sumResiduals += residual;
+        maxAbsResidual = Math.max(maxAbsResidual, Math.abs(residual));
+        return { x: p.x, y: p.y, yhat, residual };
+      });
+      const sst = points.reduce((sum, p) => sum + Math.pow(p.y - meanY, 2), 0);
+      const r2 = sst > 0 ? 1 - (sse / sst) : 0;
+      const rmse = Math.sqrt(sse / n);
+      const meanResidual = sumResiduals / n;
+      return { n, sse, sst, r2, rmse, meanResidual, maxAbsResidual, residuals, meanY };
+    }
+
+    function fitOLS(points) {
+      const n = points.length;
+      const meanX = points.reduce((sum, p) => sum + p.x, 0) / n;
+      const meanY = points.reduce((sum, p) => sum + p.y, 0) / n;
+      let sxx = 0;
+      let sxy = 0;
+      points.forEach(p => {
+        sxx += Math.pow(p.x - meanX, 2);
+        sxy += (p.x - meanX) * (p.y - meanY);
+      });
+      const slope = sxx === 0 ? 0 : sxy / sxx;
+      const intercept = meanY - slope * meanX;
+      const line = { slope, intercept };
+      return { ...line, stats: computeStats(line, points) };
+    }
+
+    function computeAnova(optimal, points) {
+      const n = points.length;
+      const stats = optimal.stats;
+      const ssTotal = stats.sst;
+      const ssError = stats.sse;
+      const ssRegression = Math.max(0, ssTotal - ssError);
+      const dfRegression = 1;
+      const dfError = n - 2;
+      const dfTotal = n - 1;
+      const msRegression = ssRegression / dfRegression;
+      const msError = dfError > 0 ? ssError / dfError : NaN;
+      const fValue = msError > 0 ? msRegression / msError : Infinity;
+      return {
+        regression: { ss: ssRegression, df: dfRegression, ms: msRegression, f: fValue },
+        error: { ss: ssError, df: dfError, ms: msError, f: NaN },
+        total: { ss: ssTotal, df: dfTotal, ms: NaN, f: NaN }
+      };
+    }
+
+    function generateRoundData() {
+      for (let attempt = 0; attempt < 5000; attempt++) {
+        const n = randInt(5, 15);
+        const xs = Array.from({ length: n }, () => rand(4, 96)).sort((a, b) => a - b);
+        const xRange = xs[xs.length - 1] - xs[0];
+        if (xRange < 42) continue;
+
+        const slopeMagnitude = rand(0.35, 1.15);
+        const slope = Math.random() < 0.5 ? -slopeMagnitude : slopeMagnitude;
+
+        let low = -Infinity;
+        let high = Infinity;
+        xs.forEach(x => {
+          low = Math.max(low, 14 - slope * x);
+          high = Math.min(high, 86 - slope * x);
+        });
+        if (low >= high) continue;
+        const intercept = rand(low, high);
+        const noiseSD = rand(3.2, 12.5);
+
+        const points = xs.map(x => {
+          const yIdeal = intercept + slope * x;
+          const y = yIdeal + normalRandom() * noiseSD;
+          return { x, y };
+        });
+
+        if (points.some(p => p.y < DATA_DOMAIN.min || p.y > DATA_DOMAIN.max)) continue;
+
+        const optimal = fitOLS(points);
+        const optR2 = optimal.stats.r2;
+        if (optR2 < 0.55 || optR2 > 0.98) continue;
+        if (Math.abs(optimal.slope) < 0.18 || Math.abs(optimal.slope) > 1.45) continue;
+
+        return {
+          points,
+          generator: { slope, intercept, noiseSD },
+          optimal
+        };
+      }
+
+      return fallbackRoundData();
+    }
+
+    function fallbackRoundData() {
+      const n = 10;
+      const slope = 0.7;
+      const intercept = 12;
+      const points = Array.from({ length: n }, (_, i) => {
+        const x = 8 + i * 9;
+        const noise = normalRandom() * 6;
+        return { x, y: clamp(intercept + slope * x + noise, 0, 100) };
+      });
+      return { points, generator: { slope, intercept, noiseSD: 6 }, optimal: fitOLS(points) };
+    }
+
+    function setupCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function getPlotMetrics(canvas, type) {
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      if (type === 'scatter') {
+        const left = 54;
+        const right = 20;
+        const top = 24;
+        const bottom = 48;
+        const plotSize = Math.min(w - left - right, h - top - bottom);
+        return {
+          w, h,
+          left: left + (w - left - right - plotSize) / 2,
+          top,
+          size: plotSize,
+          bottom: top + plotSize,
+          right: left + (w - left - right - plotSize) / 2 + plotSize
+        };
+      }
+      const left = 54;
+      const right = 20;
+      const top = 22;
+      const bottom = 38;
+      return {
+        w, h,
+        left,
+        top,
+        sizeX: w - left - right,
+        sizeY: h - top - bottom,
+        bottom: h - bottom,
+        right: w - right
+      };
+    }
+
+    function scatterX(metrics, x) {
+      return metrics.left + ((x - DOMAIN.min) / (DOMAIN.max - DOMAIN.min)) * metrics.size;
+    }
+
+    function scatterY(metrics, y) {
+      return metrics.top + metrics.size - ((y - DOMAIN.min) / (DOMAIN.max - DOMAIN.min)) * metrics.size;
+    }
+
+    function residualX(metrics, x) {
+      return metrics.left + ((x - DOMAIN.min) / (DOMAIN.max - DOMAIN.min)) * metrics.sizeX;
+    }
+
+    function residualY(metrics, r, maxAbs) {
+      return metrics.top + metrics.sizeY - ((r + maxAbs) / (2 * maxAbs)) * metrics.sizeY;
+    }
+
+    function drawGrid(ctx, metrics, type, residualMax = null) {
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.textBaseline = 'middle';
+
+      if (type === 'scatter') {
+        ctx.fillStyle = '#f8fbf9';
+        ctx.fillRect(metrics.left, metrics.top, metrics.size, metrics.size);
+
+        for (let tick = 0; tick <= 100; tick += 10) {
+          const x = scatterX(metrics, tick);
+          const y = scatterY(metrics, tick);
+          ctx.strokeStyle = tick % 20 === 0 ? 'rgba(30,43,47,0.13)' : 'rgba(30,43,47,0.07)';
+          ctx.beginPath();
+          ctx.moveTo(x, metrics.top);
+          ctx.lineTo(x, metrics.bottom);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(metrics.left, y);
+          ctx.lineTo(metrics.right, y);
+          ctx.stroke();
+        }
+
+        const x0 = scatterX(metrics, 0);
+        const y0 = scatterY(metrics, 0);
+        ctx.strokeStyle = 'rgba(30,43,47,0.42)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x0, metrics.top);
+        ctx.lineTo(x0, metrics.bottom);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(metrics.left, y0);
+        ctx.lineTo(metrics.right, y0);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(30,43,47,0.62)';
+        ctx.textAlign = 'center';
+        for (let tick = 0; tick <= 100; tick += 20) {
+          ctx.fillText(String(tick), scatterX(metrics, tick), metrics.bottom + 18);
+        }
+        ctx.textAlign = 'right';
+        for (let tick = 0; tick <= 100; tick += 20) {
+          ctx.fillText(String(tick), metrics.left - 10, scatterY(metrics, tick));
+        }
+        ctx.textAlign = 'center';
+        ctx.fillText('x', metrics.left + metrics.size / 2, metrics.bottom + 36);
+        ctx.save();
+        ctx.translate(metrics.left - 38, metrics.top + metrics.size / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('y', 0, 0);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#f8fbf9';
+        ctx.fillRect(metrics.left, metrics.top, metrics.sizeX, metrics.sizeY);
+
+        for (let tick = 0; tick <= 100; tick += 10) {
+          const x = residualX(metrics, tick);
+          ctx.strokeStyle = tick % 20 === 0 ? 'rgba(30,43,47,0.13)' : 'rgba(30,43,47,0.07)';
+          ctx.beginPath();
+          ctx.moveTo(x, metrics.top);
+          ctx.lineTo(x, metrics.bottom);
+          ctx.stroke();
+        }
+
+        for (let i = -2; i <= 2; i++) {
+          const r = (residualMax / 2) * i;
+          const y = residualY(metrics, r, residualMax);
+          ctx.strokeStyle = Math.abs(r) < 1e-9 ? 'rgba(30,43,47,0.45)' : 'rgba(30,43,47,0.1)';
+          ctx.lineWidth = Math.abs(r) < 1e-9 ? 1.4 : 1;
+          ctx.beginPath();
+          ctx.moveTo(metrics.left, y);
+          ctx.lineTo(metrics.right, y);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = 'rgba(30,43,47,0.62)';
+        ctx.textAlign = 'center';
+        for (let tick = 0; tick <= 100; tick += 20) {
+          ctx.fillText(String(tick), residualX(metrics, tick), metrics.bottom + 17);
+        }
+        ctx.textAlign = 'right';
+        [-residualMax, -residualMax / 2, 0, residualMax / 2, residualMax].forEach(r => {
+          ctx.fillText(format(r, 0), metrics.left - 8, residualY(metrics, r, residualMax));
+        });
+      }
+      ctx.restore();
+    }
+
+    function drawLine(ctx, metrics, line, color, width, dashed = false) {
+      const x1 = DOMAIN.min;
+      const x2 = DOMAIN.max;
+      const y1 = yOnLine(line, x1);
+      const y2 = yOnLine(line, x2);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(metrics.left, metrics.top, metrics.size, metrics.size);
+      ctx.clip();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      if (dashed) ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.moveTo(scatterX(metrics, x1), scatterY(metrics, y1));
+      ctx.lineTo(scatterX(metrics, x2), scatterY(metrics, y2));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawScatter() {
+      const { ctx, width, height } = setupCanvas(els.scatterCanvas);
+      const metrics = getPlotMetrics(els.scatterCanvas, 'scatter');
+      state.scatterMetrics = metrics;
+      ctx.clearRect(0, 0, width, height);
+      drawGrid(ctx, metrics, 'scatter');
+
+      const stats = computeStats(state.proposal, state.points);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(metrics.left, metrics.top, metrics.size, metrics.size);
+      ctx.clip();
+
+      stats.residuals.forEach(item => {
+        const px = scatterX(metrics, item.x);
+        const py = scatterY(metrics, item.y);
+        const lineY = scatterY(metrics, item.yhat);
+        const side = Math.abs(lineY - py);
+        if (side > 0.2) {
+          let squareX = px + 6;
+          if (squareX + side > metrics.right) squareX = px - side - 6;
+          const squareY = Math.min(py, lineY);
+          ctx.fillStyle = 'rgba(209,132,45,0.16)';
+          ctx.strokeStyle = 'rgba(209,132,45,0.45)';
+          ctx.lineWidth = 1;
+          ctx.fillRect(squareX, squareY, side, side);
+          ctx.strokeRect(squareX, squareY, side, side);
+        }
+      });
+
+      stats.residuals.forEach(item => {
+        const px = scatterX(metrics, item.x);
+        const py = scatterY(metrics, item.y);
+        const lineY = scatterY(metrics, item.yhat);
+        ctx.strokeStyle = 'rgba(209,132,45,0.85)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px, lineY);
+        ctx.stroke();
+      });
+
+      ctx.restore();
+
+      if (state.evaluated && state.optimal) {
+        drawLine(ctx, metrics, state.optimal, 'rgba(47,138,91,0.96)', 3.2, true);
+      }
+
+      drawLine(ctx, metrics, state.proposal, 'rgba(47,111,143,0.96)', 3.4, false);
+
+      ctx.save();
+      state.points.forEach(p => {
+        const px = scatterX(metrics, p.x);
+        const py = scatterY(metrics, p.y);
+        ctx.fillStyle = '#1e2b2f';
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, 5.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      if (state.evaluated) {
+        ctx.save();
+        ctx.strokeStyle = state.evaluation.success ? 'rgba(47,138,91,0.8)' : 'rgba(182,75,75,0.8)';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(metrics.left + 2, metrics.top + 2, metrics.size - 4, metrics.size - 4);
+        ctx.restore();
+      }
+    }
+
+    function niceResidualMax(value) {
+      const v = Math.max(5, value);
+      const step = v <= 10 ? 2 : v <= 30 ? 5 : v <= 60 ? 10 : 20;
+      return Math.ceil(v / step) * step;
+    }
+
+    function drawResiduals() {
+      const { ctx, width, height } = setupCanvas(els.residualCanvas);
+      const metrics = getPlotMetrics(els.residualCanvas, 'residual');
+      state.residualMetrics = metrics;
+      ctx.clearRect(0, 0, width, height);
+
+      const stats = computeStats(state.proposal, state.points);
+      const maxAbs = niceResidualMax(stats.maxAbsResidual);
+      drawGrid(ctx, metrics, 'residual', maxAbs);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(metrics.left, metrics.top, metrics.sizeX, metrics.sizeY);
+      ctx.clip();
+
+      const zeroY = residualY(metrics, 0, maxAbs);
+      stats.residuals.forEach(item => {
+        const px = residualX(metrics, item.x);
+        const py = residualY(metrics, item.residual, maxAbs);
+        ctx.strokeStyle = item.residual >= 0 ? 'rgba(47,111,143,0.68)' : 'rgba(182,75,75,0.62)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px, zeroY);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        ctx.fillStyle = item.residual >= 0 ? '#2f6f8f' : '#b64b4b';
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function updateStatsPanel() {
+      const stats = computeStats(state.proposal, state.points);
+      els.slopeValue.textContent = format(state.proposal.slope, 2);
+      els.interceptValue.textContent = format(state.proposal.intercept, 1);
+      els.currentEquation.textContent = formatEquation(state.proposal, 2, 1);
+      els.sseValue.textContent = formatCompact(stats.sse);
+      els.rmseValue.textContent = format(stats.rmse, 2);
+      els.r2Value.textContent = format(stats.r2, 3);
+      els.meanResidualValue.textContent = format(stats.meanResidual, 2);
+      els.nValue.textContent = String(state.points.length);
+      els.selectSlopeBtn.classList.toggle('active', state.activeParam === 'slope');
+      els.selectInterceptBtn.classList.toggle('active', state.activeParam === 'intercept');
+
+      if (!state.evaluated) {
+        els.statusText.textContent = 'Ajuste libre';
+      } else {
+        els.statusText.textContent = state.evaluation.success ? 'Intento aceptado · exploración libre' : 'Intento no aceptado · exploración libre';
+      }
+    }
+
+    function renderAnova(anova) {
+      const rows = [
+        ['Regresión', anova.regression.ss, anova.regression.df, anova.regression.ms, anova.regression.f],
+        ['Error', anova.error.ss, anova.error.df, anova.error.ms, NaN],
+        ['Total', anova.total.ss, anova.total.df, NaN, NaN]
+      ];
+      els.anovaBody.innerHTML = rows.map(row => `
+        <tr>
+          <td>${row[0]}</td>
+          <td>${formatCompact(row[1])}</td>
+          <td>${row[2]}</td>
+          <td>${Number.isFinite(row[3]) ? formatCompact(row[3]) : '—'}</td>
+          <td>${Number.isFinite(row[4]) ? format(row[4], 2) : '—'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function updateEvaluationPanel() {
+      if (!state.evaluated || !state.evaluation) {
+        els.evaluationBox.className = 'evaluation-box';
+        els.evalStats.style.display = 'none';
+        els.anovaWrap.classList.remove('visible');
+        els.optimalLegend.style.display = 'none';
+        els.evaluatedEquationCard.style.display = 'none';
+        els.optimalEquationCard.style.display = 'none';
+        els.evaluatedEquation.textContent = '—';
+        els.optimalEquation.textContent = '—';
+        return;
+      }
+
+      const ev = state.evaluation;
+      els.evaluationBox.className = 'evaluation-box visible ' + (ev.success ? 'success-state' : 'fail-state');
+      els.evaluationTitle.textContent = ev.success ? 'Ajuste aceptado' : 'Ajuste no aceptado';
+      els.evaluationMessage.textContent = ev.success
+        ? 'Tu recta quedó dentro de la tolerancia de R². Puedes seguir moviéndola para comparar con el modelo óptimo.'
+        : 'El intento ya quedó registrado como no aceptado. Puedes seguir explorando, pero esta evaluación no cambiará.';
+
+      els.evaluatedEquationCard.style.display = 'block';
+      els.optimalEquationCard.style.display = 'block';
+      els.evaluatedEquation.textContent = formatEquation(ev.userLine, 2, 1);
+      els.optimalEquation.textContent = formatEquation(state.optimal, 3, 2);
+
+      els.evalStats.style.display = 'grid';
+      els.evalR2.textContent = format(ev.userStats.r2, 3);
+      els.optR2.textContent = format(ev.optimalStats.r2, 3);
+      els.diffR2.textContent = format(ev.diff, 3);
+      els.evalSSE.textContent = formatCompact(ev.userStats.sse);
+      els.optSSE.textContent = formatCompact(ev.optimalStats.sse);
+      els.optSlope.textContent = format(state.optimal.slope, 3);
+      els.optIntercept.textContent = format(state.optimal.intercept, 2);
+      els.anovaWrap.classList.add('visible');
+      els.optimalLegend.style.display = 'inline';
+    }
+
+    function render() {
+      updateStatsPanel();
+      updateEvaluationPanel();
+      drawScatter();
+      drawResiduals();
+    }
+
+    function setActiveParam(param) {
+      state.activeParam = param;
+      render();
+    }
+
+    function adjust(param, delta) {
+      if (param === 'slope') {
+        state.proposal.slope = roundTo(clamp(state.proposal.slope + delta, -3, 3), 2);
+      } else {
+        state.proposal.intercept = roundTo(clamp(state.proposal.intercept + delta, -100, 160), 1);
+      }
+      render();
+    }
+
+    function resetLine() {
+      state.proposal = { slope: 0, intercept: 50 };
+      render();
+    }
+
+    function evaluate() {
+      if (state.evaluated) return;
+      const userStats = computeStats(state.proposal, state.points);
+      const optimalStats = state.optimal.stats;
+      const diff = Math.abs(userStats.r2 - optimalStats.r2);
+      const success = diff <= TOLERANCE;
+      const anova = computeAnova(state.optimal, state.points);
+
+      state.evaluated = true;
+      state.evaluation = {
+        success,
+        userLine: { ...state.proposal },
+        userStats,
+        optimalStats,
+        diff,
+        anova
+      };
+
+      els.body.classList.toggle('success', success);
+      els.body.classList.toggle('fail', !success);
+      els.evaluateBtn.disabled = true;
+      els.continueBtn.style.display = 'block';
+      renderAnova(anova);
+      playResultSound(success);
+      render();
+    }
+
+    function newRound() {
+      const data = generateRoundData();
+      state.points = data.points;
+      state.generator = data.generator;
+      state.optimal = data.optimal;
+      state.proposal = { slope: 0, intercept: 50 };
+      state.evaluated = false;
+      state.evaluation = null;
+      state.activeParam = 'slope';
+      els.body.classList.remove('success', 'fail');
+      els.evaluateBtn.disabled = false;
+      els.continueBtn.style.display = 'none';
+      render();
+    }
+
+    function ensureAudioContext() {
+      if (!state.audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) state.audioCtx = new AudioContext();
+      }
+      if (state.audioCtx && state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume();
+      }
+    }
+
+    function toggleSound() {
+      ensureAudioContext();
+      state.soundEnabled = !state.soundEnabled;
+      els.soundBtn.textContent = state.soundEnabled ? 'Sonido activado' : 'Activar sonido';
+      if (state.soundEnabled) playTone(440, 0.05, 0.04);
+    }
+
+    function playTone(freq, startOffset, duration, gainValue = 0.045) {
+      if (!state.soundEnabled || !state.audioCtx) return;
+      const ctx = state.audioCtx;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + startOffset);
+      gain.gain.exponentialRampToValueAtTime(gainValue, ctx.currentTime + startOffset + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + startOffset);
+      osc.stop(ctx.currentTime + startOffset + duration + 0.03);
+    }
+
+    function playResultSound(success) {
+      if (!state.soundEnabled) return;
+      ensureAudioContext();
+      if (success) {
+        playTone(523.25, 0.00, 0.13);
+        playTone(659.25, 0.11, 0.13);
+        playTone(783.99, 0.22, 0.18);
+      } else {
+        playTone(220.00, 0.00, 0.18);
+        playTone(164.81, 0.17, 0.22);
+      }
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-adjust]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const param = btn.dataset.adjust;
+          const delta = Number(btn.dataset.delta);
+          setActiveParam(param);
+          adjust(param, delta);
+        });
+      });
+
+      els.selectSlopeBtn.addEventListener('click', () => setActiveParam('slope'));
+      els.selectInterceptBtn.addEventListener('click', () => setActiveParam('intercept'));
+      els.evaluateBtn.addEventListener('click', evaluate);
+      els.continueBtn.addEventListener('click', newRound);
+      els.newRoundTopBtn.addEventListener('click', newRound);
+      els.resetLineBtn.addEventListener('click', resetLine);
+      els.soundBtn.addEventListener('click', toggleSound);
+
+      window.addEventListener('keydown', event => {
+        if (event.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
+        if (event.key === 'Tab') {
+          event.preventDefault();
+          setActiveParam(state.activeParam === 'slope' ? 'intercept' : 'slope');
+          return;
+        }
+        const isSlope = state.activeParam === 'slope';
+        let delta = 0;
+        if (event.key === 'ArrowLeft') delta = isSlope ? -0.1 : -1;
+        if (event.key === 'ArrowRight') delta = isSlope ? 0.1 : 1;
+        if (event.key === 'ArrowDown') delta = isSlope ? -0.01 : -0.1;
+        if (event.key === 'ArrowUp') delta = isSlope ? 0.01 : 0.1;
+        if (delta !== 0) {
+          event.preventDefault();
+          adjust(state.activeParam, delta);
+        }
+      });
+
+      window.addEventListener('resize', () => render());
+    }
+
+    bindEvents();
+    newRound();
+  </script>
+</body>
+</html>
